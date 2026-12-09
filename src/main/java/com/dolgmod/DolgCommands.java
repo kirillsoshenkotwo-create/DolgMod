@@ -1,7 +1,7 @@
 package com.dolgmod;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -12,6 +12,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
@@ -26,9 +28,9 @@ public class DolgCommands {
 private static final Pattern DURATION_PATTERN = Pattern.compile("^(\\d+)([smhd])$");
 public static void register(CommandDispatcher d, CommandBuildContext registryAccess) {
 d.register(Commands.literal("dolg")
-.then(Commands.argument("item", ItemArgument.item(registryAccess))
-.then(Commands.argument("count", IntegerArgumentType.integer(1, 2304))
-.then(Commands.argument("duration", StringArgumentType.word())
+.then(Commands.argument("item", ItemArgument.item())
+.then(Commands.argument("count", IntegerArgument.integer(1, 2304))
+.then(Commands.argument("duration", StringArgument.word())
 .executes(c -> {
 ServerPlayer p = c.getSource().getPlayerOrException();
 DolgData.Debt existing = DolgData.getDebt(p.getUUID());
@@ -56,7 +58,7 @@ p.sendSystemMessage(Component.literal(DolgConfig.tr(
 )).withStyle(ChatFormatting.RED));
 return 0;
 }
-int count = IntegerArgumentType.getInteger(c, "count");
+int count = IntegerArgument.getInteger(c, "count");
 int percent = Math.max(0, DolgConfig.INSTANCE.interestPercent);
 int returnCount = (percent == 0) ? count : (int) Math.ceil(count * (1.0 + percent / 100.0));
 int maxSlotsLimit = template.getMaxStackSize() * 36;
@@ -69,7 +71,7 @@ p.sendSystemMessage(Component.literal(DolgConfig.tr(
 )).withStyle(ChatFormatting.RED));
 return 0;
 }
-String durRaw = StringArgumentType.getString(c, "duration").trim().toLowerCase(Locale.ROOT);
+String durRaw = StringArgument.getString(c, "duration").trim().toLowerCase(Locale.ROOT);
 long dur = parseDuration(durRaw);
 if (dur <= 0) {
 p.sendSystemMessage(Component.literal(DolgConfig.tr(
@@ -191,7 +193,7 @@ p.sendSystemMessage(Component.literal(DolgConfig.tr(
 return 1;
 }));
 d.register(Commands.literal("dolg_clear")
-.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 .then(Commands.argument("target", EntityArgument.player())
 .executes(c -> {
 ServerPlayer target = EntityArgument.getPlayer(c, "target");
@@ -218,7 +220,7 @@ target.sendSystemMessage(Component.literal(DolgConfig.tr(
 return 1;
 })));
 d.register(Commands.literal("dolg_reload")
-.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 .executes(c -> {
 DolgConfig.load();
 c.getSource().sendSuccess(() -> Component.literal(DolgConfig.tr(
